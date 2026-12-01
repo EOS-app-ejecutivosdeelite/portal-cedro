@@ -5,9 +5,7 @@
 (function () {
   const INGRESO_ENDPOINT = "/api/ingreso";
   const STORAGE_KEY = "cedro_access_granted";
-  // Inscripciones cerradas (Jere, 27/11/2026). Con false no se muestra el
-  // formulario sino el aviso de cierre; quien ya entró en este navegador sigue
-  // entrando. Para reabrir, poner true (y lo mismo en api/ingreso.js).
+  // Durante el cierre, el servidor solo permite los correos habilitados a mano.
   const INSCRIPCIONES_ABIERTAS = false;
 
   const gate = document.getElementById("access-gate");
@@ -27,9 +25,12 @@
   }
 
   if (!INSCRIPCIONES_ABIERTAS) {
-    form.hidden = true;
+    form.before(closed);
+    closed.querySelector(".gate-description").textContent =
+      "Si ya ingresaste, podés volver desde el mismo navegador.";
+    form.querySelector(".gate-description").textContent =
+      "Si ya te habilitaron, ingresá tus datos";
     closed.hidden = false;
-    return;
   }
 
   form.addEventListener("submit", async (event) => {
@@ -54,6 +55,12 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (resp.status === 403) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+        feedback.textContent = "Tu correo no está habilitado. Escribile a tu jefatura.";
+        return;
+      }
       if (!resp.ok) throw new Error("Respuesta no OK: " + resp.status);
 
       localStorage.setItem(STORAGE_KEY, "1");

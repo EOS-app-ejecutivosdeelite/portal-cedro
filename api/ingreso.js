@@ -5,10 +5,11 @@
 
 const crypto = require("crypto");
 
-// Inscripciones cerradas (Jere, 27/11/2026). Con false, /api/ingreso responde
-// 403 antes de leer el body: no manda correos ni el evento a Meta. Para
-// reabrir, poner true (y lo mismo en assets/js/access-gate.js).
+// Con false, solo se aceptan los correos habilitados a mano.
 const INSCRIPCIONES_ABIERTAS = false;
+
+// Habilitados a mano con inscripciones cerradas (Jere, 01/12/2026)
+const HABILITADOS = ["mpestan@colmena.cl"];
 
 const FROM = "Academia de Elite <capacitacion@send.ejecutivosdeelite.com>";
 const NOTIFY_TO = "lucas@lucasalbo.com";
@@ -68,17 +69,17 @@ async function sendMetaLead({ nombre, email, whatsapp }) {
 }
 
 module.exports = async function handler(req, res) {
-  if (!INSCRIPCIONES_ABIERTAS) {
-    res.status(403).json({ error: "Inscripciones cerradas" });
-    return;
-  }
-
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
     return;
   }
 
-  const { nombre, email, jefatura, whatsapp } = req.body || {};
+  const { nombre, email: rawEmail, jefatura, whatsapp } = req.body || {};
+  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+  if (!INSCRIPCIONES_ABIERTAS && !HABILITADOS.includes(email)) {
+    res.status(403).json({ error: "Inscripciones cerradas" });
+    return;
+  }
 
   if (!nombre || !email || !jefatura || !whatsapp) {
     res.status(400).json({ error: "Faltan campos" });
